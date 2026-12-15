@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VDS Staff Voice Price &amp; Stock Bot — VDS Vehicle Doorstep Services Pvt. Ltd.</title>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { DEFAULT: '#1A2B56', dark: '#0F1B38', light: '#263E7A' },
+            brandRed: { DEFAULT: '#D9232E', hover: '#B81B25' }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- SheetJS CDN for Excel/CSV Upload & Master Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .chat-bg {
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px);
+      background-size: 18px 18px;
+    }
+
+    @keyframes waveBar {
+      0%, 100% { height: 4px; }
+      50% { height: 16px; }
+    }
+    .wave-bar {
+      width: 3px;
+      background-color: #4ade80;
+      border-radius: 9999px;
+      animation: waveBar 0.75s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(217, 35, 46, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(217, 35, 46, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 35, 46, 0); }
+    }
+    .mic-listening { animation: micPulse 1.3s infinite; }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-icon { animation: spinSlow 0.9s linear infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="bg-navy text-white shadow-md z-30 shrink-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="bg-white px-2 sm:px-2.5 py-1 rounded-[10px] shadow-sm shrink-0 flex items-center justify-center">
+          <img class="vds-company-logo h-[32px] sm:h-[40px] w-auto object-contain block" alt="VDS Vehicle Doorstep Services Pvt. Ltd." />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">VDS Staff Voice Price &amp; Stock Bot</h1>
+            <span id="syncStatusBadge" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+              📁 Drive Snapshot Loaded
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-300 truncate">VDS Vehicle Doorstep Services Pvt. Ltd. • 📞 8309981495 • www.vds-company.com</p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Animated Speaking Waveform + Stop -->
+        <div id="speakingIndicator" class="hidden items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 rounded-xl">
+          <div class="flex items-center gap-0.5 h-4">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+          <button onclick="window.stopSpeaking()" class="px-2 py-0.5 rounded-lg bg-brandRed hover:bg-brandRed-hover text-white text-[11px] font-bold transition">
+            Stop
+          </button>
+        </div>
+
+        <!-- Sync Drive Button -->
+        <button id="headerSyncBtn" onclick="window.syncDriveNow()" title="Sync Consolidated Sheets from Google Drive" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition">
+          <svg id="headerSyncIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden sm:inline">Sync Drive</span>
+        </button>
+
+        <!-- Auto-Voice Toggle -->
+        <button id="autoVoiceBtn" onclick="window.toggleAutoVoice()" title="Toggle Automatic Voice Answers" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+          <span id="autoVoiceIcon">🔊</span>
+          <span class="hidden md:inline">Voice:</span>
+          <span id="autoVoiceLabel">ON</span>
+        </button>
+
+        <!-- Voice Settings Popover -->
+        <div class="relative">
+          <button onclick="window.toggleVoicePopover()" title="Voice Settings" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <div id="voicePopover" class="hidden absolute right-0 mt-2 w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-3 z-50">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-navy">🔊 Voice Settings</span>
+              <button onclick="window.testVoice()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-[11px] font-semibold transition">Test Voice</button>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Voice (en-IN prioritized)</label>
+              <select id="voiceSelect" onchange="window.handleVoiceChange()" class="w-full text-xs rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy/30">
+                <option value="">Loading voices...</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                <span>Speech Speed</span>
+                <span id="speedValueLabel" class="text-navy font-bold">1.0x</span>
+              </div>
+              <input type="range" id="speedSlider" min="0.8" max="1.4" step="0.1" value="1.0" oninput="window.handleSpeedChange(this.value)" class="w-full accent-navy cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Quote Cart Drawer Button -->
+        <button onclick="window.openCartDrawer()" class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="hidden sm:inline">Quote</span>
+          <span id="headerCartBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brandRed text-white">0</span>
+        </button>
+
+        <!-- Admin Panel Button -->
+        <button onclick="window.openAdminAuth()" title="Admin Panel (PIN: 1234)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-dark hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white text-xs font-semibold transition">
+          <span>🔒</span>
+          <span class="hidden sm:inline">Admin</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="bg-navy-dark border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 flex items-center justify-between">
+        <div class="flex items-center gap-1">
+          <button id="tabBtnChat" onclick="window.switchMainTab('chat')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-white border-b-2 border-brandRed transition flex items-center gap-1.5">
+            <span>🎙️</span> Voice Bot Search
+          </button>
+          <button id="tabBtnCatalog" onclick="window.switchMainTab('catalog')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition flex items-center gap-1.5">
+            <span>📋</span> Consolidated Stock &amp; Price Sheet
+            <span id="masterCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/10 text-slate-200">0</span>
+          </button>
+        </div>
+        <span id="lastSyncedLabel" class="hidden sm:inline text-[11px] text-slate-400">Inventory Folder Synced</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TOP KPI SUMMARY CARDS ==================== -->
+  <section class="bg-white border-b border-slate-200 shrink-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Consolidated Sheets</div>
+          <div id="kpiSheets" class="text-lg sm:text-xl font-extrabold text-navy">0</div>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-blue-100 text-navy flex items-center justify-center text-sm">📑</span>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Total SKU Items</div>
+          <div id="kpiSkus" class="text-lg sm:text-xl font-extrabold text-navy">0</div>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">📦</span>
+      </div>
+
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase font-bold tracking-wider text-emerald-700">Available Stock Units</div>
+          <div id="kpiStockUnits" class="text-lg sm:text-xl font-extrabold text-emerald-700">0</div>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">✅</span>
+      </div>
+
+      <div onclick="window.quickFilterLowStock()" title="Click to view Low & Out-of-Stock items" class="bg-amber-50/80 border border-amber-200 hover:border-amber-400 rounded-xl px-3 py-2 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <div class="text-[10px] uppercase font-bold tracking-wider text-amber-800">Low / Out of Stock</div>
+          <div id="kpiLowStock" class="text-lg sm:text-xl font-extrabold text-brandRed">0</div>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm">⚠️</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ACTIVE SOURCE FILE PILLS ==================== -->
+  <div class="bg-slate-50 border-b border-slate-200 shrink-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-2 overflow-x-auto" id="activeDbPills"></div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 overflow-hidden max-w-7xl w-full mx-auto flex flex-col">
+
+    <!-- VIEW 1: VOICE BOT SEARCH -->
+    <section id="viewChat" class="flex-1 flex flex-col overflow-hidden">
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 chat-bg"></div>
+
+      <!-- Quick Suggestion Chips -->
+      <div id="quickChipsBar" class="bg-white border-t border-slate-200 px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto shrink-0"></div>
+
+      <!-- Live Listening Banner -->
+      <div id="listeningBanner" class="hidden bg-red-50 border-t border-red-200 px-4 py-2 flex items-center justify-between text-xs text-red-700 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-brandRed animate-ping shrink-0"></span>
+          <span class="font-bold shrink-0">Listening...</span>
+          <span id="interimTranscript" class="italic text-red-600 truncate">Say a product name or stock query</span>
+        </div>
+        <button type="button" onclick="window.stopListening()" class="ml-2 px-2.5 py-1 rounded-lg bg-brandRed text-white font-semibold shrink-0">Cancel</button>
+      </div>
+
+      <!-- Search / Chat Input Bar -->
+      <div class="bg-white border-t border-slate-200 p-3 sm:p-4 shrink-0 relative">
+        <div id="autocompleteDropdown" class="hidden absolute bottom-full left-3 right-3 sm:left-4 sm:right-4 mb-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-60 overflow-y-auto z-20 divide-y divide-slate-100"></div>
+
+        <form id="chatForm" onsubmit="window.handleChatSubmit(event)" class="flex items-center gap-2">
+          <!-- Hands-Free Red Mic Button -->
+          <button
+            type="button"
+            id="micBtn"
+            onclick="window.toggleVoiceInput()"
+            title="Tap to speak product name"
+            class="w-11 h-11 rounded-2xl bg-brandRed hover:bg-brandRed-hover text-white flex items-center justify-center shadow-sm transition shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+          </button>
+
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="chatInput"
+              autocomplete="off"
+              placeholder="Ask price & stock... (e.g. 'wiper', 'neck rest', 'low stock', 'under 300', 'inventory summary')"
+              class="w-full rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white pl-4 pr-9 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30 focus:border-navy transition"
+            />
+            <button type="button" id="clearInputBtn" onclick="window.clearChatInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <button type="submit" class="px-4 sm:px-5 py-3 rounded-2xl bg-navy hover:bg-navy-light text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5 shrink-0">
+            <span class="hidden sm:inline">Search</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CONSOLIDATED STOCK & PRICE SHEET -->
+    <section id="viewCatalog" class="hidden flex-1 flex flex-col overflow-hidden bg-white">
+      <div class="p-3 sm:p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 shrink-0">
+        <!-- Search -->
+        <div class="relative flex-1 min-w-[200px] max-w-sm">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="catalogSearchInput" oninput="window.renderCatalogTable()" placeholder="Search item, page/list, or file..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-navy/30" />
+        </div>
+
+        <!-- Filters & Export -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="catalogFileSelect" onchange="window.handleCatalogFileChange(this.value)" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-navy/30"></select>
+
+          <select id="catalogStockFilter" onchange="window.renderCatalogTable()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-navy/30">
+            <option value="ALL">All Stock Status</option>
+            <option value="IN_STOCK">In Stock (4+)</option>
+            <option value="LOW_STOCK">Low Stock (1–3)</option>
+            <option value="OUT_OF_STOCK">Out of Stock (0)</option>
+          </select>
+
+          <button onclick="window.downloadMasterExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+            <span>⬇️</span> Export Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-100 sticky top-0 z-10 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-200 select-none">
+            <tr>
+              <th class="py-3 px-3 font-bold">#</th>
+              <th onclick="window.sortCatalogBy('fileName')" class="py-3 px-3 font-bold hidden md:table-cell cursor-pointer hover:text-navy">Source File <span class="sort-arrow" data-col="fileName"></span></th>
+              <th onclick="window.sortCatalogBy('section')" class="py-3 px-3 font-bold hidden sm:table-cell cursor-pointer hover:text-navy">Page / List <span class="sort-arrow" data-col="section"></span></th>
+              <th onclick="window.sortCatalogBy('name')" class="py-3 px-3 font-bold cursor-pointer hover:text-navy">Item Description <span class="sort-arrow" data-col="name"></span></th>
+              <th onclick="window.sortCatalogBy('mrp')" class="py-3 px-3 font-bold text-right cursor-pointer hover:text-navy">MRP (₹) <span class="sort-arrow" data-col="mrp"></span></th>
+              <th onclick="window.sortCatalogBy('sellingPrice')" class="py-3 px-3 font-bold text-right cursor-pointer hover:text-navy">Selling Price (₹) <span class="sort-arrow" data-col="sellingPrice"></span></th>
+              <th onclick="window.sortCatalogBy('stock')" class="py-3 px-3 font-bold text-center cursor-pointer hover:text-navy">Available Stock <span class="sort-arrow" data-col="stock"></span></th>
+              <th class="py-3 px-3 font-bold text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="catalogTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OVER QUICK QUOTE CART DRAWER ==================== -->
+  <div id="cartDrawerOverlay" class="hidden fixed inset-0 bg-slate-900/50 z-40 transition-opacity" onclick="window.closeCartDrawer()"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="bg-navy text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="bg-white px-2 py-1 rounded-lg shadow-sm shrink-0">
+          <img class="vds-company-logo h-7 w-auto object-contain block" alt="VDS Logo" />
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-bold truncate">Quick Quote Cart</h2>
+          <p class="text-[11px] text-slate-300 truncate">VDS Vehicle Doorstep Services • 8309981495</p>
+        </div>
+      </div>
+      <button onclick="window.closeCartDrawer()" class="p-1.5 rounded-lg hover:bg-white/15 transition shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50"></div>
+
+    <div class="border-t border-slate-200 p-4 bg-white space-y-3 shrink-0">
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between text-slate-500">
+          <span>Total MRP</span>
+          <span id="cartTotalMrp" class="font-medium line-through">₹0</span>
+        </div>
+        <div class="flex justify-between text-emerald-700 font-semibold">
+          <span>Total Savings</span>
+          <span id="cartTotalSavings">₹0</span>
+        </div>
+        <div class="flex justify-between text-navy font-extrabold text-base pt-1.5 border-t border-slate-200">
+          <span>Grand Total</span>
+          <span id="cartTotalSelling">₹0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="window.speakQuoteTotal()" class="py-2.5 px-3 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <span>🔊</span> Speak Total
+        </button>
+        <button onclick="window.deductCartStock()" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <span>📉</span> Deduct Stock
+        </button>
+      </div>
+      <button onclick="window.copyFullQuote()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+        <span>📋</span> Copy WhatsApp Quotation
+      </button>
+      <button onclick="window.clearCart()" class="w-full py-1 text-xs font-semibold text-slate-400 hover:text-brandRed transition">Clear Cart</button>
+    </div>
+  </aside>
+
+  <!-- ==================== ADMIN PIN MODAL ==================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-navy flex items-center gap-2">🔒 Admin Panel Login</h2>
+        <button onclick="window.closeAdminPinModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <div class="flex justify-center py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl">
+        <img class="vds-company-logo h-11 w-auto object-contain block" alt="VDS Vehicle Doorstep Services Pvt. Ltd." />
+      </div>
+      <p class="text-xs text-slate-500">Enter the Admin PIN to configure Google Drive Sync, upload Excel sheets, or edit prices &amp; stock. <span class="font-semibold text-navy">(Default PIN: 1234)</span></p>
+      <form onsubmit="window.verifyAdminPin(event)" class="space-y-3">
+        <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="Enter PIN (1234)" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-navy/30" />
+        <div id="adminPinError" class="hidden text-xs text-brandRed font-semibold text-center">Incorrect PIN. Please try again.</div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-sm font-semibold transition">Unlock Admin Panel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN PANEL MODAL ==================== -->
+  <div id="adminPanelModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Admin Header -->
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold">VDS Inventory &amp; Drive Sync Admin</h2>
+          <p class="text-[11px] text-slate-300">Manage Google Drive sync, consolidated Excel sheets, prices &amp; stock</p>
+        </div>
+        <button onclick="window.closeAdminPanel()" class="p-1.5 rounded-lg hover:bg-white/15 transition text-lg leading-none">✕</button>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="bg-slate-100 border-b border-slate-200 px-4 flex items-center gap-1 sm:gap-2 shrink-0 overflow-x-auto">
+        <button id="admTabDrive" onclick="window.switchAdminTab('drive')" class="px-3.5 py-2.5 text-xs font-bold text-navy border-b-2 border-navy whitespace-nowrap">☁️ Google Drive Sync</button>
+        <button id="admTabSheets" onclick="window.switchAdminTab('sheets')" class="px-3.5 py-2.5 text-xs font-bold text-slate-500 border-b-2 border-transparent whitespace-nowrap">📑 Excel Sheets</button>
+        <button id="admTabEdit" onclick="window.switchAdminTab('edit')" class="px-3.5 py-2.5 text-xs font-bold text-slate-500 border-b-2 border-transparent whitespace-nowrap">✏️ Edit Price &amp; Stock</button>
+        <button id="admTabExport" onclick="window.switchAdminTab('export')" class="px-3.5 py-2.5 text-xs font-bold text-slate-500 border-b-2 border-transparent whitespace-nowrap">⚙️ Export / Reset</button>
+      </div>
+
+      <!-- Admin Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+
+        <!-- TAB 1: GOOGLE DRIVE SYNC -->
+        <div id="adminViewDrive" class="space-y-4">
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-navy">Connected Google Drive Inventory Folder</h3>
+              <a href="https://drive.google.com/drive/folders/190ytIhdSXayfKLw6qYOYxW7Vv7Kc6gQ1?usp=drive_link" target="_blank" rel="noopener" class="text-xs font-semibold text-brandRed hover:underline">Open Folder ↗</a>
+            </div>
+            <p class="text-xs text-slate-600">
+              Folder ID: <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px]">190ytIhdSXayfKLw6qYOYxW7Vv7Kc6gQ1</code>
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <label class="block text-xs font-bold text-navy">Google Apps Script Web App URL (Live Sync Endpoint)</label>
+            <p class="text-[11px] text-slate-500">Paste your deployed Apps Script URL to live-sync all consolidated Excel/Sheets files from the Drive folder (supports direct <code>fetch</code> + automatic JSONP fallback).</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="url" id="driveEndpointInput" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-navy/30" />
+              <button onclick="window.saveDriveEndpoint()" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition shrink-0">Save URL</button>
+              <button onclick="window.syncDriveNow(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0">🔄 Force Refresh</button>
+            </div>
+            <div id="driveSyncLog" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl p-2.5">
+              Status: Using pre-loaded Google Drive Inventory snapshot (2 consolidated files, 189 items, 738 units).
+            </div>
+          </div>
+
+          <!-- Skipped Files Informational Note -->
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-800">ℹ️ Skipped Files in Inventory Folder</h4>
+            <ul id="skippedFilesList" class="text-xs text-amber-900 space-y-1.5 list-disc pl-4">
+              <li>
+                <strong>Product_Price_Discount_List.xlsx</strong> — Skipped automatically because it contains brand-level discount ranges rather than an <em>"All Items Consolidated"</em> sheet with Selling Price and Stock.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- TAB 2: EXCEL SHEETS (UPLOAD & MANAGE) -->
+        <div id="adminViewSheets" class="hidden space-y-4">
+          <div id="adminDropZone" class="border-2 border-dashed border-slate-300 hover:border-navy rounded-2xl p-5 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/40 transition">
+            <input type="file" id="adminFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <div class="text-2xl mb-1">📄</div>
+            <p class="text-sm font-bold text-slate-700">Drop an Excel (.xlsx, .xls) or CSV file here to add/replace</p>
+            <p class="text-xs text-slate-500 mt-0.5">Auto-detects any <strong>"Consolidated"</strong> tab, Item Name, Selling Price, inline MRP, and Qty/Stock column</p>
+          </div>
+
+          <div id="adminUploadError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+          <!-- Auto-Detected Mapping Preview -->
+          <div id="adminMapperBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-navy" id="uploadFileNameLabel">File Preview</h3>
+                <p class="text-[11px] text-slate-500" id="uploadSheetInfoLabel"></p>
+              </div>
+              <select id="adminSheetSelect" onchange="window.handleAdminSheetSelect()" class="text-xs rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-semibold"></select>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Item Name *</label>
+                <select id="admMapName" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">MRP Column</label>
+                <select id="admMapMrp" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Selling Price *</label>
+                <select id="admMapSelling" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Qty / Stock *</label>
+                <select id="admMapStock" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Page / List</label>
+                <select id="admMapSection" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Unit</label>
+                <select id="admMapUnit" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5"></select>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="window.publishUploadedSheet()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                🚀 Import Consolidated Sheet
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Sheets List -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Loaded Consolidated Sheets</h3>
+            <div id="adminSheetsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: EDIT PRICE & STOCK -->
+        <div id="adminViewEdit" class="hidden space-y-4">
+          <!-- Add New Product -->
+          <form onsubmit="window.addNewProduct(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-navy">+ Add New Product</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+              <select id="newProdSheet" class="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"></select>
+              <input type="text" id="newProdName" required placeholder="Item Description *" class="col-span-2 sm:col-span-2 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+              <input type="number" step="any" id="newProdMrp" placeholder="MRP (₹)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+              <input type="number" step="any" id="newProdSp" required placeholder="Selling ₹ *" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+              <input type="number" min="0" id="newProdStock" required placeholder="Stock Qty *" value="1" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-1.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition">+ Add to Inventory</button>
+            </div>
+          </form>
+
+          <!-- Quick Inline Editor -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input type="text" id="inlineEditFilter" oninput="window.renderInlineEditor()" placeholder="Filter items to edit MRP, Selling Price, or Stock..." class="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white" />
+              <select id="inlineEditSheetFilter" onchange="window.renderInlineEditor()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-semibold"></select>
+            </div>
+
+            <div class="max-h-72 overflow-y-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 sticky top-0 text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th class="py-2 px-2.5">Item Description</th>
+                    <th class="py-2 px-2 w-24">MRP (₹)</th>
+                    <th class="py-2 px-2 w-24">Selling (₹)</th>
+                    <th class="py-2 px-2 w-20">Stock</th>
+                    <th class="py-2 px-2 w-12 text-center">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="inlineEditorBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: EXPORT / RESET & PIN -->
+        <div id="adminViewExport" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy">Export &amp; Reset Snapshot</h3>
+            <p class="text-xs text-slate-500">Download the full consolidated master Excel file (including Available Stock) or restore the original Google Drive Inventory snapshot.</p>
+            <div class="flex flex-col gap-2">
+              <button onclick="window.downloadMasterExcel()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">⬇️ Export Master Excel (.xlsx) with Stock</button>
+              <button onclick="window.resetToDriveSnapshot()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-red-50 border border-red-300 text-brandRed text-xs font-bold transition">↺ Reset to Default Drive Snapshot (189 Items)</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy">Change Admin PIN</h3>
+            <p class="text-xs text-slate-500">Update the PIN required to unlock this Admin Panel (saved locally on this device).</p>
+            <form onsubmit="window.updateAdminPin(event)" class="space-y-2.5">
+              <input type="password" id="newAdminPinInput" inputmode="numeric" minlength="4" maxlength="8" required placeholder="New PIN (4–8 digits)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition">Save New PIN</button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-navy text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    <span id="toastText">Done!</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const LOGO_DATA_URI = "data:image/jpeg;base64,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";
+
+    /* =========================================================================
+       1. CONSOLIDATED DRIVE SNAPSHOT (189 ITEMS EXACT: 581 + 157 = 738 UNITS)
+       Format: [section, name, mrp, sellingPrice, stock, unit]
+    ========================================================================= */
+    const SNAPSHOT_LUCKY_ELECTRICAL = [
+      ["Page 1", "18\" Wiper Blades MICO", 200, 150, 5, "pc"],
+      ["Page 1", "16\" Wiper Blades MICO", 182, 131, 5, "pc"],
+      ["Page 1", "20\" Wiper Blades MICO", 225, 162, 5, "pc"],
+      ["Page 1", "21\" Wiper Blades MICO", 242, 174, 5, "pc"],
+      ["Page 1", "19\" Wiper Blades MICO", 219, 158, 5, "pc"],
+      ["Page 1", "24\" Wiper Blades MICO", 288, 207, 5, "pc"],
+      ["Page 1", "Spark / Sikey Wire", null, 650, 1, "Roll"],
+      ["Page 1", "18\" Wiper Blades Bosch / PT", null, 90, 2, "pc"],
+      ["Page 1", "19\" Wiper Blades PT", null, 95, 2, "pc"],
+      ["Page 1", "15\" Wiper Blades PT", null, 85, 2, "pc"],
+      ["Page 1", "22\" Wiper Blades PT", null, 100, 2, "pc"],
+      ["Page 1", "17\" Wiper Blades PT", null, 90, 2, "pc"],
+      ["Page 1", "20\" Wiper Blades PT", null, 95, 2, "pc"],
+      ["Page 1", "24\" Wiper Blades PT", null, 105, 2, "pc"],
+      ["Page 1", "9006 HC 300W", null, 2300, 1, "set"],
+      ["Page 1", "H1 HC 400W", null, 2400, 1, "set"],
+      ["Page 1", "9005 HC 400W", null, 2400, 1, "set"],
+      ["Page 1", "H8 HC 400W", null, 2400, 1, "set"],
+      ["Page 1", "H4 500W HC", null, 3100, 1, "set"],
+      ["Page 1", "H7 500W HC", null, 3100, 1, "set"],
+      ["Page 1", "4mm Wire Shanco", null, 330, 2, "Roll"],
+      ["Page 1", "5mm Wire Shanco", null, 660, 2, "Roll"],
+      ["Page 1", "6mm Wire Shanco", null, 750, 1, "Roll"],
+      ["Page 2", "12\" Battery Wire", 615, 332, 2, "pc"],
+      ["Page 2", "24\" Battery Wire / UEVO", 850, 460, 2, "pc"],
+      ["Page 2", "Power Window Switch", 1300, 650, 1, "pc"],
+      ["Page 2", "Power Window Switch Swift", 540, 270, 1, "pc"],
+      ["Page 2", "Power Window Switch (Standard)", 300, 150, 1, "pc"],
+      ["Page 2", "Power Window Switch Innova", 2280, 1140, 1, "pc"],
+      ["Page 2", "Power Window Switch Etios", 2238, 1119, 1, "pc"],
+      ["Page 2", "Power Window Switch Swift N/M", 2100, 1050, 1, "pc"],
+      ["Page 2", "Super R. Horn 1503", null, 105, 4, "pc"],
+      ["Page 2", "Super 1402", null, 510, 5, "pc"],
+      ["Page 2", "Spray Motor PS1201", null, 80, 5, "pc"],
+      ["Page 2", "Spray Motor Skoda", null, 221, 1, "pc"],
+      ["Page 2", "Spray Motor Etios", 338, 175, 1, "pc"],
+      ["Page 2", "Spray Motor Innova", 338, 175, 1, "pc"],
+      ["Page 2", "Spray Motor Crysta", 950, 490, 1, "pc"],
+      ["Page 2", "R. Horn 12V Local / Kobol", null, 85, 10, "pc"],
+      ["Page 2", "1304 Super", 440, 170, 5, "pc"],
+      ["Page 2", "Symton / Sunton Roots 810", null, 420, 2, "set"],
+      ["Page 2", "Mini Roots 1340", null, 700, 2, "set"],
+      ["Page 2", "1012 Roots", null, 980, 2, "set"],
+      ["Page 2", "W/T 15 HC", null, 360, 1, "set"],
+      ["Page 2", "W/T 15 19014", null, 360, 2, "set"],
+      ["Page 2", "W/T 15 Vasco", null, 360, 2, "set"],
+      ["Page 3", "Super 2844", null, 10, 50, "pc"],
+      ["Page 3", "3-in-1 KAM-29", 399, 160, 2, "pc"],
+      ["Page 3", "Car Charger KAM-32", null, 230, 5, "pc"],
+      ["Page 3", "3-Pin Cutout", null, 160, 5, "pc"],
+      ["Page 3", "Super 1640", null, 165, 5, "pc"],
+      ["Page 3", "H7 100W WT", null, 110, 10, "pc"],
+      ["Page 3", "H1 Philips", 135, 87, 10, "pc"],
+      ["Page 3", "H7 80W Philips", 300, 195, 10, "pc"],
+      ["Page 3", "3-Pin P43T 100/90 Philips", null, 194, 10, "pc"],
+      ["Page 3", "L300 DRL", null, 405, 4, "pr"],
+      ["Page 3", "1141 Plasma", null, 8.5, 20, "pc"],
+      ["Page 3", "1016 Plasma", null, 9, 20, "pc"],
+      ["Page 3", "1267 Plasma", null, 5, 20, "pc"],
+      ["Page 3", "H1 55W Osram", null, 58, 10, "pc"],
+      ["Page 3", "H1 100W WT", null, 95, 20, "pc"],
+      ["Page 3", "3-Pin Holder 5501B", 62, 45, 20, "pc"],
+      ["Page 3", "18 No. Boss / Relay", null, 190, 2, "pc"],
+      ["Page 3", "14 No. Boss / Relay", 820, 450, 1, "pc"],
+      ["Page 3", "513 Shanco", 580, 320, 1, "pc"],
+      ["Page 3", "Super 2203 Tester", null, 3100, 1, "pc"],
+      ["Page 3", "H4 Vasco", null, 390, 2, "pc"],
+      ["Page 3", "S/Tap (SY)", null, 240, 1, "Box"],
+      ["Page 3", "P43 100/90 Roots", null, 52, 10, "pc"],
+      ["Page 4", "P43 100/90 Bosch", null, 65, 10, "pc"],
+      ["Page 4", "P43 100/130 COT", null, 120, 10, "pc"],
+      ["Page 4", "P43 100/90 Osram Rallye", null, 165, 10, "pc"],
+      ["Page 4", "H7 110W KNY Gold", null, 110, 10, "pc"],
+      ["Page 4", "8 LED Thor Fog", 1335, 650, 2, "pc"],
+      ["Page 4", "Battery Terminal Swift", null, 150, 6, "set"],
+      ["Page 4", "11C1B Shanco", 1380, 700, 1, "Box"],
+      ["Page 4", "5mm Shanco", 2260, 1050, 2, "Box"],
+      ["Page 4", "1016 MK LED", null, 38, 20, "pc"],
+      ["Page 4", "Point", null, 90, 3, "pc"],
+      ["Page 4", "Fuse Micro (LT)", null, 270, 6, "Box"],
+      ["Page 4", "Fuse Mini / Qiews (LT)", null, 320, 7, "Box"],
+      ["Page 4", "Fuse Innova", null, 380, 7, "Box"],
+      ["Page 4", "Battery 60", null, 20, 10, "pc"],
+      ["Page 4", "T-10 Bulb", null, 10, 50, "pc"],
+      ["Page 4", "TVS 1637", 261, 209, 2, "pc"],
+      ["Page 4", "S/Tap Wonder", null, 15, 24, "pc"],
+      ["Page 4", "Pulley Harness / Honda Type", null, 810, 1, "pc"],
+      ["Page 4", "Pulley Innova N/M AS", null, 810, 1, "pc"],
+      ["Page 4", "Pulley (905 Type)", null, 905, 1, "pc"],
+      ["Page 4", "Pulley i20 AS", null, 810, 1, "pc"],
+      ["Page 4", "Pulley Creta Old AS", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Carry - 136365", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Innova O/M AS", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Ertiga / Skoda Laura AS", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Etios Denso AS", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Scorpio AS", null, 810, 1, "pc"],
+      ["Page 5", "Pulley Logan / Grand AS", null, 900, 1, "pc"],
+      ["Page 5", "Gear Cover", null, 28, 6, "pc"],
+      ["Page 5", "Gear Lever Type Cover", null, 44, 12, "pc"],
+      ["Page 5", "Cloth", null, 40, 22, "pc"],
+      ["Page 5", "Spray Motor XUV 300", 950, 430, 1, "pc"]
+    ];
+
+    const SNAPSHOT_VDS_ITEMS = [
+      ["List 1", "Blue Maty 2x2 - F2", null, 550, 1, "pc"],
+      ["List 1", "Blue Maty 2x2 - F2XXL", null, 600, 1, "pc"],
+      ["List 1", "Blue Maty 2x2 - F4", null, 650, 1, "pc"],
+      ["List 1", "Blue Maty 2x2 - F9", null, 850, 1, "pc"],
+      ["List 1", "Blue Maty 2x2 - F3XL", null, 650, 1, "pc"],
+      ["List 1", "4x4 MBC - F2", null, 1130, 1, "pc"],
+      ["List 1", "4x4 MBC - F2XL", null, 1160, 1, "pc"],
+      ["List 1", "4x4 MBC - FXXL", null, 1180, 1, "pc"],
+      ["List 1", "4x4 MBC - F4", null, 1260, 1, "pc"],
+      ["List 1", "4x4 MBC - F3XL", null, 1260, 1, "pc"],
+      ["List 2", "Sport Mirror / Black Mirror", null, 150, 4, "pc"],
+      ["List 2", "I Polo Heavy", null, 600, 1, "pc"],
+      ["List 2", "U-Guard", null, 2000, 1, "pc"],
+      ["List 2", "102 Ertiga Front", null, 3800, 1, "pc"],
+      ["List 2", "Vacuum Cleaner", null, 400, 1, "pc"],
+      ["List 2", "F8 4x4", null, 1500, 1, "pc"],
+      ["List 2", "F7 4x4", null, 1700, 1, "pc"],
+      ["List 2", "F9 4x4", null, 1500, 1, "pc"],
+      ["List 3", "Carrier Polo", null, 2500, 1, "pc"],
+      ["List 3", "UNO Rack", null, 2600, 1, "pc"],
+      ["List 3", "UNO Rack Black", null, 2800, 1, "pc"],
+      ["List 3", "Rear Bumper (Ertiga / Dzire)", null, 1450, 2, "pc"],
+      ["List 3", "Door Patti", null, 350, 4, "pc"],
+      ["List 3", "Old Camera", null, 270, 2, "pc"],
+      ["List 3", "AHD Camera", null, 350, 2, "pc"],
+      ["List 3", "Steering / Stagn", null, 150, 3, "pc"],
+      ["List 4", "RD Old Model / Abhiyan", null, 450, 1, "pc"],
+      ["List 4", "12-17 Foam", null, 300, 1, "pc"],
+      ["List 4", "New Ertiga", null, 500, 1, "pc"],
+      ["List 4", "Dzire / Swift", null, 500, 1, "pc"],
+      ["List 4", "Eeco", null, 450, 1, "pc"],
+      ["List 4", "i10 Grand", null, 700, 1, "pc"],
+      ["List 4", "Horn Big / Red Grill Minda", null, 450, 2, "pc"],
+      ["List 4", "Door Visor (Set 1)", null, 400, 1, "pc"],
+      ["List 4", "Door Visor (Set 2)", null, 470, 1, "pc"],
+      ["List 4", "Chrome Roll", null, 300, 1, "pc"],
+      ["List 5", "Happy New Year", null, 100, 2, "pc"],
+      ["List 5", "S. Beat", null, 900, 1, "pc"],
+      ["List 5", "T. Box Crystal", null, 250, 1, "pc"],
+      ["List 5", "PU T. Box", null, 200, 1, "pc"],
+      ["List 5", "Charger", null, 190, 2, "pc"],
+      ["List 5", "C Wire", null, 50, 4, "pc"],
+      ["List 5", "USB Holder", null, 150, 1, "pc"],
+      ["List 5", "140 Watts Charger", null, 300, 2, "pc"],
+      ["List 5", "Door Beading", null, 120, 2, "pc"],
+      ["List 6", "D. Tip", null, 40, 3, "pc"],
+      ["List 6", "W. But", null, 70, 10, "pc"],
+      ["List 6", "F. Road (Type 1)", null, 250, 1, "pc"],
+      ["List 6", "F. Road (Type 2)", null, 300, 1, "pc"],
+      ["List 6", "Tape Old / New", null, 90, 3, "pc"],
+      ["List 6", "B. Protector (Type 1)", null, 100, 2, "pc"],
+      ["List 6", "B. Protector (Type 2)", null, 130, 2, "pc"],
+      ["List 6", "Neck Rest", null, 120, 5, "pc"],
+      ["List 6", "St. Cover", null, 85, 3, "pc"],
+      ["List 6", "Horn", null, 330, 2, "pc"],
+      ["List 6", "St. Cover (Type 2)", null, 120, 2, "pc"],
+      ["List 7", "Angel LED", null, 350, 1, "pc"],
+      ["List 7", "D. Guard iPop", null, 60, 2, "pc"],
+      ["List 7", "D. Guard Heavy", null, 95, 5, "pc"],
+      ["List 7", "S. Nap", null, 130, 2, "pc"],
+      ["List 7", "S. Belt Clip (Set 1)", null, 65, 4, "pc"],
+      ["List 7", "S. Belt Clip (Set 2)", null, 160, 1, "pc"],
+      ["List 7", "Solar Air Perfume", null, 290, 1, "pc"],
+      ["List 7", "Tyre Foam", null, 320, 1, "pc"],
+      ["List 8", "Royal", null, 100, 1, "pc"],
+      ["List 8", "Mobile Stand", null, 200, 3, "pc"],
+      ["List 8", "Dashboard Polish", null, 120, 3, "pc"],
+      ["List 8", "Solar", null, 180, 1, "pc"],
+      ["List 8", "Toby", null, 120, 2, "pc"],
+      ["List 8", "Heavy Perfume", null, 250, 1, "pc"],
+      ["List 8", "Solar Blue", null, 400, 1, "pc"],
+      ["List 8", "Cloth (60)", null, 60, 2, "pc"],
+      ["List 8", "Cloth (85)", null, 85, 2, "pc"],
+      ["List 9", "250W Plus H4 / H7 / H8 / H9005", null, 1200, 4, "pc"],
+      ["List 9", "H1 200 Watts", null, 1100, 1, "pc"],
+      ["List 9", "H4 / H8 55W / 65W", null, 450, 2, "pc"],
+      ["List 9", "350W Gold Shine H7 / H1 / H4", null, 1800, 3, "pc"],
+      ["List 9", "400W Gold Shine H4 / 9005", null, 2400, 2, "pc"],
+      ["List 9", "9 Android 1 Plus", null, 4950, 1, "pc"],
+      ["List 10", "4G Plus Matting", null, 420, 4, "pc"],
+      ["List 10", "18mm Grass Matting", null, 1000, 1, "pc"],
+      ["List 10", "Sony 6ch 1 Set", null, 1100, 1, "set"],
+      ["List 10", "4ch 1 Set", null, 450, 1, "set"],
+      ["List 10", "Audio Max 600W 2 Set", null, 950, 2, "set"],
+      ["List 10", "Allad Sony 1 Set", null, 1100, 1, "set"],
+      ["List 10", "Fog Lamp Old - 4 LED", null, 600, 1, "pc"],
+      ["List 10", "DRL 4 LED", null, 650, 1, "pc"],
+      ["List 10", "DRL 8 LED", null, 750, 1, "pc"]
+    ];
+
+    function tuplesToItems(tuples) {
+      return tuples.map(([section, name, mrp, sellingPrice, stock, unit]) => ({
+        section: section || '',
+        name: name || '',
+        mrp: mrp !== null && mrp !== undefined ? Number(mrp) : null,
+        sellingPrice: sellingPrice !== null && sellingPrice !== undefined ? Number(sellingPrice) : null,
+        stock: stock !== null && stock !== undefined ? Number(stock) : 0,
+        unit: unit || 'pc'
+      }));
+    }
+
+    function getDefaultSheets() {
+      return [
+        {
+          id: 'sheet_lucky_electrical',
+          fileName: 'Lucky_Electrical_1st_Bill_Consolidated.xlsx',
+          sheetName: 'All Items Consolidated',
+          active: true,
+          items: tuplesToItems(SNAPSHOT_LUCKY_ELECTRICAL)
+        },
+        {
+          id: 'sheet_vds_consolidated',
+          fileName: 'VDS_Consolidated_Items_List.xlsx',
+          sheetName: 'All Items Consolidated',
+          active: true,
+          items: tuplesToItems(SNAPSHOT_VDS_ITEMS)
+        }
+      ];
+    }
+
+    const STORAGE_KEY_SHEETS = 'vds_stock_bot_sheets_v1';
+    const STORAGE_KEY_PIN = 'vds_stock_bot_pin_v1';
+    const STORAGE_KEY_DRIVE_URL = 'vds_stock_bot_drive_url_v1';
+
+    const FILE_COLORS = [
+      { bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-200' },
+      { bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-200' },
+      { bg: 'bg-teal-100', text: 'text-teal-800', border: 'border-teal-200' },
+      { bg: 'bg-indigo-100', text: 'text-indigo-800', border: 'border-indigo-200' },
+      { bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-200' }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION STATE
+    ========================================================================= */
+    const state = {
+      sheets: [],
+      allItems: [],
+      selectedFileFilter: 'ALL',
+      catalogSortCol: null,
+      catalogSortDir: 'asc',
+      adminPin: '1234',
+      driveEndpointUrl: '',
+      cart: [],
+      autoVoice: true,
+      speechRate: 1.0,
+      voices: [],
+      selectedVoiceURI: '',
+      isListening: false,
+      recognition: null,
+      // Admin upload state
+      uploadWb: null,
+      uploadFileName: '',
+      uploadRawRows: [],
+      uploadHeaderIdx: 0,
+      uploadHeaders: [],
+      pendingDeleteId: null
+    };
+
+    function loadPersistedState() {
+      try {
+        const savedSheets = localStorage.getItem(STORAGE_KEY_SHEETS);
+        state.sheets = savedSheets ? JSON.parse(savedSheets) : getDefaultSheets();
+      } catch {
+        state.sheets = getDefaultSheets();
+      }
+      state.adminPin = localStorage.getItem(STORAGE_KEY_PIN) || '1234';
+      state.driveEndpointUrl = localStorage.getItem(STORAGE_KEY_DRIVE_URL) || '';
+    }
+
+    function saveSheetsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SHEETS, JSON.stringify(state.sheets));
+      } catch (e) {
+        console.warn('LocalStorage quota warning:', e);
+      }
+    }
+
+    /* =========================================================================
+       3. UTILITIES (Formatting, Stock Badges, Toast, Clipboard)
+    ========================================================================= */
+    function formatINR(val) {
+      if (val === null || val === undefined || isNaN(val)) return 'N/A';
+      const isWhole = Math.abs(val - Math.round(val)) < 0.005;
+      return '₹' + Number(val).toLocaleString('en-IN', {
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSpokenRupees(val) {
+      if (val === null || val === undefined || isNaN(val)) return '';
+      const isWhole = Math.abs(val - Math.round(val)) < 0.005;
+      const numStr = isWhole ? Math.round(val).toLocaleString('en-IN') : Number(val).toFixed(2);
+      return `${numStr} rupees`;
+    }
+
+    function getStockMeta(stock, unit = 'pc') {
+      const qty = Number(stock ?? 0);
+      if (qty <= 0) {
+        return {
+          status: 'OUT_OF_STOCK',
+          label: 'Out of Stock',
+          shortLabel: `0 ${unit}`,
+          cardBg: 'bg-red-50 border-red-200',
+          textColor: 'text-brandRed',
+          pillClass: 'bg-red-100 text-brandRed border-red-200'
+        };
+      }
+      if (qty <= 3) {
+        return {
+          status: 'LOW_STOCK',
+          label: 'Low Stock',
+          shortLabel: `${qty} ${unit}`,
+          cardBg: 'bg-amber-50 border-amber-200',
+          textColor: 'text-amber-700',
+          pillClass: 'bg-amber-100 text-amber-800 border-amber-200'
+        };
+      }
+      return {
+        status: 'IN_STOCK',
+        label: 'In Stock',
+        shortLabel: `${qty} ${unit}`,
+        cardBg: 'bg-emerald-50/70 border-emerald-200',
+        textColor: 'text-emerald-700',
+        pillClass: 'bg-emerald-100 text-emerald-700 border-emerald-200'
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getTimeStr() {
+      return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 2500);
+    }
+
+    function copyToClipboard(text, successMsg = 'Copied!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) showToast(successMsg);
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast(successMsg));
+      } catch {
+        showToast('Unable to copy automatically.');
+      }
+    }
+
+    /* =========================================================================
+       4. UNIFIED INDEX, KPI CARDS & FILE PILLS
+    ========================================================================= */
+    function rebuildUnifiedIndex() {
+      const activeSheets = state.sheets.filter(s => s.active !== false);
+      const unified = [];
+      let totalUnits = 0;
+      let lowOrOutCount = 0;
+
+      activeSheets.forEach((sheet, sIdx) => {
+        const color = FILE_COLORS[sIdx % FILE_COLORS.length];
+        (sheet.items || []).forEach((raw, iIdx) => {
+          const mrp = raw.mrp !== null && raw.mrp !== undefined && raw.mrp !== '' ? Number(raw.mrp) : null;
+          const sp = raw.sellingPrice !== null && raw.sellingPrice !== undefined && raw.sellingPrice !== '' ? Number(raw.sellingPrice) : null;
+          const stock = raw.stock !== null && raw.stock !== undefined && raw.stock !== '' ? Math.max(0, Number(raw.stock)) : 0;
+          let discountAmt = 0;
+          let discountPct = 0;
+          if (mrp !== null && sp !== null && mrp > sp && mrp > 0) {
+            discountAmt = mrp - sp;
+            discountPct = (discountAmt / mrp) * 100;
+          }
+          totalUnits += stock;
+          if (stock <= 3) lowOrOutCount++;
+
+          unified.push({
+            uid: `${sheet.id}__${iIdx}`,
+            sheetId: sheet.id,
+            itemIdx: iIdx,
+            fileName: sheet.fileName,
+            color,
+            section: raw.section || '',
+            name: raw.name || '',
+            unit: raw.unit || 'pc',
+            mrp,
+            sellingPrice: sp,
+            stock,
+            discountAmt,
+            discountPct
+          });
+        });
+      });
+
+      state.allItems = unified;
+      if (state.selectedFileFilter !== 'ALL' && !activeSheets.some(s => s.id === state.selectedFileFilter)) {
+        state.selectedFileFilter = 'ALL';
+      }
+
+      // Update KPI Cards
+      document.getElementById('kpiSheets').textContent = activeSheets.length;
+      document.getElementById('kpiSkus').textContent = unified.length.toLocaleString('en-IN');
+      document.getElementById('kpiStockUnits').textContent = totalUnits.toLocaleString('en-IN');
+      document.getElementById('kpiLowStock').textContent = lowOrOutCount.toLocaleString('en-IN');
+      document.getElementById('masterCountBadge').textContent = unified.length;
+
+      renderActiveDbPills(activeSheets);
+      populateCatalogFileDropdown(activeSheets);
+      window.renderCatalogTable();
+      renderCart();
+    }
+
+    function renderActiveDbPills(activeSheets) {
+      const bar = document.getElementById('activeDbPills');
+      const isAll = state.selectedFileFilter === 'ALL';
+      let html = `
+        <button onclick="window.setFileFilter('ALL')" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition border ${isAll ? 'bg-navy text-white border-navy shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+          All Consolidated Sheets (${state.allItems.length})
+        </button>
+      `;
+      activeSheets.forEach((sheet, idx) => {
+        const active = state.selectedFileFilter === sheet.id;
+        const c = FILE_COLORS[idx % FILE_COLORS.length];
+        const units = (sheet.items || []).reduce((sum, i) => sum + Number(i.stock || 0), 0);
+        html += `
+          <button onclick="window.setFileFilter('${sheet.id}')" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition border ${active ? 'bg-navy text-white border-navy shadow-xs' : `${c.bg} ${c.text} ${c.border} hover:opacity-85`}">
+            📄 ${escapeHtml(sheet.fileName)} (${(sheet.items || []).length} SKUs • ${units} units)
+          </button>
+        `;
+      });
+      bar.innerHTML = html;
+    }
+
+    function populateCatalogFileDropdown(activeSheets) {
+      const sel = document.getElementById('catalogFileSelect');
+      sel.innerHTML = `<option value="ALL">All Source Files</option>` + activeSheets.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.fileName)}</option>`
+      ).join('');
+      sel.value = state.selectedFileFilter;
+    }
+
+    window.setFileFilter = function (sheetId) {
+      state.selectedFileFilter = sheetId;
+      renderActiveDbPills(state.sheets.filter(s => s.active !== false));
+      document.getElementById('catalogFileSelect').value = sheetId;
+      window.renderCatalogTable();
+    };
+
+    window.handleCatalogFileChange = function (val) {
+      window.setFileFilter(val);
+    };
+
+    window.quickFilterLowStock = function () {
+      window.switchMainTab('catalog');
+      document.getElementById('catalogStockFilter').value = 'LOW_STOCK';
+      window.renderCatalogTable();
+      showToast('Filtered to Low Stock items (1–3 units)');
+    };
+
+    function getScopedItems() {
+      if (state.selectedFileFilter === 'ALL') return state.allItems;
+      return state.allItems.filter(i => i.sheetId === state.selectedFileFilter);
+    }
+
+    /* =========================================================================
+       5. VOICE SYNTHESIS & SPEECH RECOGNITION (en-IN)
+    ========================================================================= */
+    const synth = window.speechSynthesis || null;
+
+    function loadVoices() {
+      if (!synth) return;
+      const raw = synth.getVoices();
+      if (!raw || raw.length === 0) return;
+
+      const sorted = [...raw].sort((a, b) => {
+        const score = (v) => {
+          const l = (v.lang || '').toLowerCase();
+          if (l === 'en-in' || l.startsWith('en_in')) return 0;
+          if (l.startsWith('en-')) return 1;
+          if (l.startsWith('en')) return 2;
+          return 3;
+        };
+        return score(a) - score(b);
+      });
+
+      state.voices = sorted;
+      const sel = document.getElementById('voiceSelect');
+      sel.innerHTML = sorted.map(v => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
+
+      if (!state.selectedVoiceURI || !sorted.some(v => v.voiceURI === state.selectedVoiceURI)) {
+        state.selectedVoiceURI = sorted[0].voiceURI;
+      }
+      sel.value = state.selectedVoiceURI;
+    }
+
+    if (synth) {
+      loadVoices();
+      if (typeof synth.onvoiceschanged !== 'undefined') synth.onvoiceschanged = loadVoices;
+    }
+
+    function setSpeakingUI(active) {
+      const el = document.getElementById('speakingIndicator');
+      el.classList.toggle('hidden', !active);
+      el.classList.toggle('flex', active);
+    }
+
+    window.stopSpeaking = function () {
+      if (synth) synth.cancel();
+      setSpeakingUI(false);
+    };
+
+    function speakText(text, force = false) {
+      if (!synth) return;
+      if (!force && !state.autoVoice) return;
+      if (!text || !text.trim()) return;
+
+      synth.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = state.speechRate;
+      utter.lang = 'en-IN';
+      const chosen = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      }
+      utter.onstart = () => setSpeakingUI(true);
+      utter.onend = () => setSpeakingUI(false);
+      utter.onerror = () => setSpeakingUI(false);
+      synth.speak(utter);
+    }
+
+    // Speaks Item Name, MRP (if present), Selling Price, AND Current Available Stock
+    function buildItemSpeech(item) {
+      const cleanName = item.name.replace(/"/g, ' inch ').replace(/\s+/g, ' ').trim();
+      const parts = [`${cleanName}.`];
+      if (item.mrp !== null && item.mrp > 0) {
+        parts.push(`MRP is ${formatSpokenRupees(item.mrp)}.`);
+      }
+      if (item.sellingPrice !== null && item.sellingPrice > 0) {
+        parts.push(`Selling price is ${formatSpokenRupees(item.sellingPrice)}.`);
+      }
+      if (item.stock <= 0) {
+        parts.push(`Currently out of stock.`);
+      } else {
+        const unitWord = item.unit === 'pc' ? (item.stock === 1 ? 'piece' : 'pieces') : item.unit;
+        parts.push(`Current available stock is ${item.stock} ${unitWord}.`);
+      }
+      return parts.join(' ');
+    }
+
+    window.speakItemById = function (uid) {
+      const item = state.allItems.find(i => i.uid === uid);
+      if (item) speakText(buildItemSpeech(item), true);
+    };
+
+    window.toggleAutoVoice = function () {
+      state.autoVoice = !state.autoVoice;
+      const btn = document.getElementById('autoVoiceBtn');
+      document.getElementById('autoVoiceLabel').textContent = state.autoVoice ? 'ON' : 'OFF';
+      document.getElementById('autoVoiceIcon').textContent = state.autoVoice ? '🔊' : '🔇';
+      btn.className = state.autoVoice
+        ? 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition'
+        : 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold shadow-sm transition';
+      if (!state.autoVoice) window.stopSpeaking();
+      showToast(`Auto-Voice ${state.autoVoice ? 'ON' : 'OFF'}`);
+    };
+
+    window.toggleVoicePopover = function () {
+      document.getElementById('voicePopover').classList.toggle('hidden');
+    };
+
+    window.handleVoiceChange = function () {
+      state.selectedVoiceURI = document.getElementById('voiceSelect').value;
+    };
+
+    window.handleSpeedChange = function (val) {
+      state.speechRate = parseFloat(val);
+      document.getElementById('speedValueLabel').textContent = `${state.speechRate.toFixed(1)}x`;
+    };
+
+    window.testVoice = function () {
+      speakText('Hello from VDS Vehicle Doorstep Services! Voice price and stock lookup is ready.', true);
+    };
+
+    // Hands-Free Mic
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    function initVoiceInput() {
+      if (!SpeechRecognitionAPI) {
+        document.getElementById('micBtn').classList.add('opacity-60');
+        return;
+      }
+      const rec = new SpeechRecognitionAPI();
+      rec.lang = 'en-IN';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onstart = () => {
+        state.isListening = true;
+        window.stopSpeaking();
+        document.getElementById('micBtn').classList.add('mic-listening');
+        document.getElementById('listeningBanner').classList.remove('hidden');
+        document.getElementById('interimTranscript').textContent = 'Speak a product name or stock query...';
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += t;
+          else interim += t;
+        }
+        if (interim) {
+          document.getElementById('interimTranscript').textContent = interim;
+          document.getElementById('chatInput').value = interim;
+        }
+        if (finalText.trim()) {
+          document.getElementById('chatInput').value = finalText.trim();
+          stopListeningUI();
+          window.handleChatSubmit();
+        }
+      };
+
+      rec.onerror = (e) => {
+        stopListeningUI();
+        if (e.error === 'not-allowed') showToast('Microphone access denied.');
+      };
+      rec.onend = () => stopListeningUI();
+      state.recognition = rec;
+    }
+
+    function stopListeningUI() {
+      state.isListening = false;
+      document.getElementById('micBtn').classList.remove('mic-listening');
+      document.getElementById('listeningBanner').classList.add('hidden');
+    }
+
+    window.stopListening = function () {
+      if (state.recognition && state.isListening) {
+        try { state.recognition.abort(); } catch {}
+      }
+      stopListeningUI();
+    };
+
+    window.toggleVoiceInput = function () {
+      if (!state.recognition) {
+        showToast('Voice input is not supported in this browser.');
+        return;
+      }
+      if (state.isListening) window.stopListening();
+      else {
+        try { state.recognition.start(); } catch { stopListeningUI(); }
+      }
+    };
+
+    /* =========================================================================
+       6. NATURAL LANGUAGE & FUZZY SEARCH ENGINE
+    ========================================================================= */
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+      }
+      return dp[m][n];
+    }
+
+    function cleanQuery(raw) {
+      return raw
+        .toLowerCase()
+        .replace(/what\s+is\s+(the\s+)?/g, '')
+        .replace(/tell\s+me\s+(the\s+)?/g, '')
+        .replace(/how\s+much\s+(is|for)\s+(the\s+)?/g, '')
+        .replace(/(mrp|selling\s*price|sale\s*price|price|rate|cost|stock|available|qty|quantity)\s*(of|for)?/g, '')
+        .replace(/\b(show\s+me|give\s+me|check|find|search|get|please|pls|the|a|an)\b/g, '')
+        .replace(/[?!.,]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function fuzzySearchItems(query, maxResults = 10) {
+      const q = query.toLowerCase().trim();
+      if (!q) return [];
+      const qTokens = q.split(/\s+/).filter(Boolean);
+      const pool = getScopedItems();
+
+      const scored = pool.map(item => {
+        const hay = `${item.name} ${item.section} ${item.fileName}`.toLowerCase();
+        const hTokens = hay.split(/[\s/\-_(),."']+/).filter(Boolean);
+        let score = 0;
+        if (item.name.toLowerCase().includes(q)) score += 110;
+        else if (hay.includes(q)) score += 70;
+
+        let matchedTokens = 0;
+        for (const qt of qTokens) {
+          if (item.name.toLowerCase().includes(qt)) {
+            score += 40;
+            matchedTokens++;
+          } else if (hay.includes(qt)) {
+            score += 20;
+            matchedTokens++;
+          } else {
+            let bestDist = Infinity;
+            for (const ht of hTokens) {
+              if (Math.abs(ht.length - qt.length) > 2) continue;
+              const d = levenshtein(qt, ht);
+              if (d < bestDist) bestDist = d;
+            }
+            const maxAllowed = qt.length >= 5 ? 2 : (qt.length >= 3 ? 1 : 0);
+            if (bestDist <= maxAllowed) {
+              score += (26 - bestDist * 8);
+              matchedTokens++;
+            }
+          }
+        }
+        if (qTokens.length > 1 && matchedTokens === qTokens.length) score += 45;
+        return { item, score };
+      });
+
+      return scored
+        .filter(x => x.score >= 22)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, maxResults);
+    }
+
+    function processBotQuery(rawText) {
+      const lower = rawText.toLowerCase().trim();
+      const pool = getScopedItems();
+
+      // 1. Inventory Summary
+      if (/\b(inventory\s*summary|stock\s*summary|summary|stats|overview)\b/i.test(lower)) {
+        const totalUnits = pool.reduce((s, i) => s + i.stock, 0);
+        const lowCount = pool.filter(i => i.stock >= 1 && i.stock <= 3).length;
+        const outCount = pool.filter(i => i.stock <= 0).length;
+        const inCount = pool.filter(i => i.stock >= 4).length;
+        const sheetsCount = new Set(pool.map(i => i.sheetId)).size;
+
+        addBotMessage(`
+          <div class="space-y-2.5">
+            <div class="font-bold text-navy text-sm">📊 VDS Inventory Summary</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><div class="text-slate-500">Total SKUs</div><div class="font-extrabold text-navy text-base">${pool.length}</div></div>
+              <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><div class="text-emerald-700">Total Units</div><div class="font-extrabold text-emerald-700 text-base">${totalUnits}</div></div>
+              <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200"><div class="text-amber-800">Low Stock (1–3)</div><div class="font-extrabold text-amber-700 text-base">${lowCount}</div></div>
+              <div class="bg-red-50 p-2.5 rounded-xl border border-red-200"><div class="text-brandRed">Out of Stock</div><div class="font-extrabold text-brandRed text-base">${outCount}</div></div>
+            </div>
+            <div class="text-[11px] text-slate-500">Across <strong>${sheetsCount}</strong> consolidated sheet(s) • <strong>${inCount}</strong> items healthy in stock (4+ units).</div>
+          </div>
+        `);
+        speakText(`Inventory summary across ${sheetsCount} consolidated sheets: ${pool.length} total items, ${totalUnits} available units, ${lowCount} low stock items, and ${outCount} out of stock items.`);
+        return;
+      }
+
+      // 2. Out of Stock query
+      if (/\b(out\s*of\s*stock|zero\s*stock|no\s*stock)\b/i.test(lower)) {
+        const matches = pool.filter(i => i.stock <= 0);
+        if (matches.length) {
+          addBotProductResults(`Found <strong>${matches.length}</strong> out-of-stock item(s):`, matches.slice(0, 8));
+          speakText(`There are ${matches.length} out of stock items. First is ${buildItemSpeech(matches[0])}`);
+        } else {
+          addBotMessage(`Great news! There are currently <strong>0 out-of-stock items</strong> in the active sheets.`);
+          speakText('Great news! There are currently zero out of stock items.');
+        }
+        return;
+      }
+
+      // 3. Low Stock query
+      if (/\b(low\s*stock|running\s*low|less\s*stock)\b/i.test(lower)) {
+        const matches = pool.filter(i => i.stock >= 1 && i.stock <= 3).sort((a, b) => a.stock - b.stock);
+        if (matches.length) {
+          addBotProductResults(`Found <strong>${matches.length}</strong> low-stock items (1–3 units). Showing top 8:`, matches.slice(0, 8));
+          speakText(`Found ${matches.length} low stock items. First is ${buildItemSpeech(matches[0])}`);
+        } else {
+          addBotMessage(`No low-stock items found.`);
+          speakText('No low stock items found.');
+        }
+        return;
+      }
+
+      // 4. Price Range: under X
+      const underMatch = lower.match(/(?:under|below|less than|<)\s*(?:₹|rs\.?)?\s*(\d+)/i);
+      if (underMatch) {
+        const maxVal = Number(underMatch[1]);
+        const matches = pool
+          .filter(i => (i.sellingPrice ?? i.mrp) !== null && (i.sellingPrice ?? i.mrp) <= maxVal)
+          .sort((a, b) => (a.sellingPrice ?? a.mrp) - (b.sellingPrice ?? b.mrp));
+        if (matches.length) {
+          const shown = matches.slice(0, 8);
+          addBotProductResults(`Found <strong>${matches.length}</strong> items under <strong>${formatINR(maxVal)}</strong> (showing top 8):`, shown);
+          speakText(`Found ${matches.length} items under ${maxVal} rupees. Starting with ${buildItemSpeech(shown[0])}`);
+        } else {
+          addBotMessage(`No items found under <strong>${formatINR(maxVal)}</strong>.`);
+          speakText(`No items found under ${maxVal} rupees.`);
+        }
+        return;
+      }
+
+      // 5. Price Range: above X
+      const aboveMatch = lower.match(/(?:above|over|more than|>)\s*(?:₹|rs\.?)?\s*(\d+)/i);
+      if (aboveMatch) {
+        const minVal = Number(aboveMatch[1]);
+        const matches = pool
+          .filter(i => (i.sellingPrice ?? i.mrp) !== null && (i.sellingPrice ?? i.mrp) >= minVal)
+          .sort((a, b) => (b.sellingPrice ?? b.mrp) - (a.sellingPrice ?? a.mrp));
+        if (matches.length) {
+          const shown = matches.slice(0, 8);
+          addBotProductResults(`Found <strong>${matches.length}</strong> items above <strong>${formatINR(minVal)}</strong> (showing top 8):`, shown);
+          speakText(`Found ${matches.length} items above ${minVal} rupees. Top result is ${buildItemSpeech(shown[0])}`);
+        } else {
+          addBotMessage(`No items found above <strong>${formatINR(minVal)}</strong>.`);
+          speakText(`No items found above ${minVal} rupees.`);
+        }
+        return;
+      }
+
+      // 6. Standard Fuzzy Product Search
+      const cleaned = cleanQuery(rawText) || rawText.trim();
+      const scored = fuzzySearchItems(cleaned, 8);
+
+      if (scored.length === 0) {
+        addBotMessage(`Sorry, I couldn't find <em>"${escapeHtml(cleaned)}"</em> across the consolidated sheets. Try a shorter keyword or browse <strong>Consolidated Stock &amp; Price Sheet</strong>.`);
+        speakText(`Sorry, I could not find ${cleaned} in the inventory.`);
+        return;
+      }
+
+      const items = scored.map(s => s.item);
+      const fileCount = new Set(items.map(i => i.sheetId)).size;
+      addBotProductResults(
+        `Found <strong>${items.length}</strong> item${items.length > 1 ? 's' : ''} across <strong>${fileCount}</strong> sheet${fileCount > 1 ? 's' : ''} for <em>"${escapeHtml(cleaned)}"</em>:`,
+        items
+      );
+
+      if (items.length === 1) {
+        speakText(buildItemSpeech(items[0]));
+      } else {
+        speakText(`Found ${items.length} matching items. Top match: ${buildItemSpeech(items[0])}`);
+      }
+    }
+
+    /* =========================================================================
+       7. CHAT UI & 3-COLUMN METRICS PRODUCT CARD
+    ========================================================================= */
+    function scrollChat() {
+      const c = document.getElementById('chatMessages');
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      const c = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `
+        <div class="max-w-[85%] sm:max-w-[70%] bg-navy text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-sm">
+          <div class="text-sm">${escapeHtml(text)}</div>
+          <div class="text-[10px] text-slate-300 text-right mt-1">${getTimeStr()}</div>
+        </div>
+      `;
+      c.appendChild(div);
+      scrollChat();
+    }
+
+    function addBotMessage(html) {
+      const c = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-2.5';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-navy text-white flex items-center justify-center text-[10px] font-extrabold shrink-0 shadow-sm">VDS</div>
+        <div class="max-w-[92%] sm:max-w-[82%] bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm text-sm text-slate-700 leading-relaxed">
+          ${html}
+          <div class="text-[10px] text-slate-400 text-right mt-1.5">${getTimeStr()}</div>
+        </div>
+      `;
+      c.appendChild(div);
+      scrollChat();
+    }
+
+    function buildProductCard(item) {
+      const hasDisc = item.mrp !== null && item.sellingPrice !== null && item.mrp > item.sellingPrice;
+      const sm = getStockMeta(item.stock, item.unit);
+
+      return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 hover:border-navy/40 transition">
+          <!-- Source File & Section Badges -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${item.color.bg} ${item.color.text} ${item.color.border}">
+                📄 ${escapeHtml(item.fileName)}
+              </span>
+              ${item.section ? `<span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-600 text-[10px] font-semibold">${escapeHtml(item.section)}</span>` : ''}
+            </div>
+            ${hasDisc ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">${Math.round(item.discountPct)}% OFF</span>` : ''}
+          </div>
+
+          <!-- Item Name -->
+          <div class="font-bold text-slate-900 text-sm sm:text-base leading-snug">
+            ${escapeHtml(item.name)}
+          </div>
+
+          <!-- 3-COLUMN METRICS STRIP: Selling Price | MRP | Current Available Stock -->
+          <div class="grid grid-cols-3 gap-2">
+            <!-- Selling Price -->
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
+              <div class="text-[10px] uppercase font-bold text-emerald-700">Selling Price</div>
+              <div class="text-sm sm:text-base font-extrabold text-emerald-700 leading-tight mt-0.5">${formatINR(item.sellingPrice)}</div>
+              <div class="text-[10px] text-emerald-600 font-medium">per ${escapeHtml(item.unit)}</div>
+            </div>
+
+            <!-- MRP -->
+            <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-2">
+              <div class="text-[10px] uppercase font-bold text-slate-400">MRP</div>
+              <div class="text-sm sm:text-base font-bold leading-tight mt-0.5 ${hasDisc ? 'text-slate-500 line-through' : 'text-slate-600'}">${formatINR(item.mrp)}</div>
+              <div class="text-[10px] font-semibold ${hasDisc ? 'text-emerald-600' : 'text-slate-400'}">${hasDisc ? `Save ${formatINR(item.discountAmt)}` : 'List Price'}</div>
+            </div>
+
+            <!-- Current Available Stock -->
+            <div class="border rounded-lg px-2.5 py-2 ${sm.cardBg}">
+              <div class="text-[10px] uppercase font-bold ${sm.textColor}">Avail. Stock</div>
+              <div class="text-sm sm:text-base font-extrabold leading-tight mt-0.5 ${sm.textColor}">${escapeHtml(sm.shortLabel)}</div>
+              <div class="text-[10px] font-bold ${sm.textColor}">${sm.label}</div>
+            </div>
+          </div>
+
+          <!-- Card Actions -->
+          <div class="flex items-center gap-2">
+            <button onclick="window.speakItemById('${item.uid}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-navy text-xs font-semibold transition flex items-center justify-center gap-1">
+              <span>🔊</span> Speak Price &amp; Stock
+            </button>
+            <button onclick="window.addToCart('${item.uid}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold transition flex items-center justify-center gap-1">
+              <span>+</span> Add to Quote
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addBotProductResults(introHtml, items) {
+      addBotMessage(`<div class="mb-2.5">${introHtml}</div><div class="grid grid-cols-1 gap-2.5">${items.map(buildProductCard).join('')}</div>`);
+    }
+
+    window.handleChatSubmit = function (e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      hideAutocomplete();
+      addUserMessage(text);
+      input.value = '';
+      document.getElementById('clearInputBtn').classList.add('hidden');
+      processBotQuery(text);
+    };
+
+    window.triggerQuickQuery = function (q) {
+      document.getElementById('chatInput').value = q;
+      window.handleChatSubmit();
+    };
+
+    function renderQuickChips() {
+      const chips = ['Wiper Blades', 'Power Window Switch', 'Neck Rest', 'Low Stock', 'Under ₹300', 'Inventory Summary'];
+      document.getElementById('quickChipsBar').innerHTML = chips.map(c =>
+        `<button onclick="window.triggerQuickQuery('${escapeHtml(c)}')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-navy hover:text-white text-slate-700 text-xs font-semibold transition border border-slate-200">${escapeHtml(c)}</button>`
+      ).join('');
+    }
+
+    /* =========================================================================
+       8. LIVE AUTOCOMPLETE
+    ========================================================================= */
+    const chatInputEl = document.getElementById('chatInput');
+    const autoEl = document.getElementById('autocompleteDropdown');
+
+    chatInputEl.addEventListener('input', () => {
+      const val = chatInputEl.value.trim();
+      document.getElementById('clearInputBtn').classList.toggle('hidden', !val);
+      if (val.length < 2) { hideAutocomplete(); return; }
+      const matches = fuzzySearchItems(val, 6).map(x => x.item);
+      if (!matches.length) { hideAutocomplete(); return; }
+
+      autoEl.innerHTML = matches.map(item => {
+        const sm = getStockMeta(item.stock, item.unit);
+        return `
+          <button type="button" onclick="window.selectAutocomplete('${escapeHtml(item.name)}')" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(item.fileName)} • ${escapeHtml(item.section)}</div>
+            </div>
+            <div class="text-right shrink-0 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sm.pillClass}">${escapeHtml(sm.shortLabel)}</span>
+              <div>
+                <div class="text-xs font-extrabold text-emerald-700">${formatINR(item.sellingPrice)}</div>
+                ${item.mrp ? `<div class="text-[10px] text-slate-400">MRP ${formatINR(item.mrp)}</div>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      autoEl.classList.remove('hidden');
+    });
+
+    window.selectAutocomplete = function (name) {
+      chatInputEl.value = name;
+      hideAutocomplete();
+      window.handleChatSubmit();
+    };
+
+    function hideAutocomplete() { autoEl.classList.add('hidden'); }
+
+    window.clearChatInput = function () {
+      chatInputEl.value = '';
+      document.getElementById('clearInputBtn').classList.add('hidden');
+      hideAutocomplete();
+      chatInputEl.focus();
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#chatForm') && !e.target.closest('#autocompleteDropdown')) hideAutocomplete();
+      if (!e.target.closest('#voicePopover') && !e.target.closest('[onclick="window.toggleVoicePopover()"]')) {
+        document.getElementById('voicePopover').classList.add('hidden');
+      }
+    });
+
+    /* =========================================================================
+       9. CONSOLIDATED STOCK & PRICE SHEET TABLE
+    ========================================================================= */
+    window.sortCatalogBy = function (col) {
+      if (state.catalogSortCol === col) {
+        state.catalogSortDir = state.catalogSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.catalogSortCol = col;
+        state.catalogSortDir = 'asc';
+      }
+      document.querySelectorAll('.sort-arrow').forEach(el => {
+        el.textContent = el.dataset.col === col ? (state.catalogSortDir === 'asc' ? '▲' : '▼') : '';
+      });
+      window.renderCatalogTable();
+    };
+
+    window.renderCatalogTable = function () {
+      const tbody = document.getElementById('catalogTableBody');
+      const q = (document.getElementById('catalogSearchInput').value || '').toLowerCase().trim();
+      const stockFilter = document.getElementById('catalogStockFilter').value;
+
+      let list = [...getScopedItems()];
+
+      if (q) {
+        list = list.filter(i => `${i.name} ${i.section} ${i.fileName}`.toLowerCase().includes(q));
+      }
+
+      if (stockFilter === 'IN_STOCK') list = list.filter(i => i.stock >= 4);
+      else if (stockFilter === 'LOW_STOCK') list = list.filter(i => i.stock >= 1 && i.stock <= 3);
+      else if (stockFilter === 'OUT_OF_STOCK') list = list.filter(i => i.stock <= 0);
+
+      if (state.catalogSortCol) {
+        const col = state.catalogSortCol;
+        const dir = state.catalogSortDir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          const av = a[col] ?? (typeof a[col] === 'string' ? '' : -1);
+          const bv = b[col] ?? (typeof b[col] === 'string' ? '' : -1);
+          if (typeof av === 'string') return av.localeCompare(bv) * dir;
+          return (av - bv) * dir;
+        });
+      }
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 text-sm">No matching items found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((item, idx) => {
+        const sm = getStockMeta(item.stock, item.unit);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 text-slate-400 font-medium">${idx + 1}</td>
+            <td class="py-2.5 px-3 hidden md:table-cell">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${item.color.bg} ${item.color.text} ${item.color.border}">${escapeHtml(item.fileName)}</span>
+            </td>
+            <td class="py-2.5 px-3 hidden sm:table-cell text-xs text-slate-500">${escapeHtml(item.section || '—')}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">
+              ${escapeHtml(item.name)}
+              <div class="md:hidden text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.fileName)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-medium text-slate-500">${formatINR(item.mrp)}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-700">${formatINR(item.sellingPrice)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${sm.pillClass}">
+                ${escapeHtml(sm.shortLabel)}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="window.speakItemById('${item.uid}')" title="Speak Price & Stock" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">🔊</button>
+                <button onclick="window.addToCart('${item.uid}')" class="px-2.5 py-1 rounded-lg bg-navy hover:bg-navy-light text-white text-[11px] font-semibold">+ Quote</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.switchMainTab = function (tab) {
+      const isChat = tab === 'chat';
+      document.getElementById('viewChat').classList.toggle('hidden', !isChat);
+      document.getElementById('viewCatalog').classList.toggle('hidden', isChat);
+      document.getElementById('tabBtnChat').className = isChat
+        ? 'px-4 py-2.5 text-xs sm:text-sm font-semibold text-white border-b-2 border-brandRed transition flex items-center gap-1.5'
+        : 'px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition flex items-center gap-1.5';
+      document.getElementById('tabBtnCatalog').className = !isChat
+        ? 'px-4 py-2.5 text-xs sm:text-sm font-semibold text-white border-b-2 border-brandRed transition flex items-center gap-1.5'
+        : 'px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition flex items-center gap-1.5';
+      if (!isChat) window.renderCatalogTable();
+    };
+
+    /* =========================================================================
+       10. QUICK QUOTE CART DRAWER (STOCK WARNINGS + DEDUCT STOCK)
+    ========================================================================= */
+    window.openCartDrawer = function () {
+      document.getElementById('cartDrawerOverlay').classList.remove('hidden');
+      document.getElementById('cartDrawer').classList.remove('translate-x-full');
+    };
+
+    window.closeCartDrawer = function () {
+      document.getElementById('cartDrawerOverlay').classList.add('hidden');
+      document.getElementById('cartDrawer').classList.add('translate-x-full');
+    };
+
+    window.addToCart = function (uid) {
+      const item = state.allItems.find(i => i.uid === uid);
+      if (!item) return;
+      const existing = state.cart.find(c => c.uid === uid);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ uid, qty: 1 });
+      renderCart();
+      showToast(`Added "${item.name}" to Quote`);
+    };
+
+    window.updateCartQty = function (uid, delta) {
+      const idx = state.cart.findIndex(c => c.uid === uid);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      renderCart();
+    };
+
+    window.clearCart = function () {
+      state.cart = [];
+      renderCart();
+    };
+
+    function getCartResolved() {
+      let totalMrp = 0, totalSelling = 0, totalUnits = 0;
+      const entries = [];
+      state.cart.forEach(({ uid, qty }) => {
+        const item = state.allItems.find(i => i.uid === uid);
+        if (!item) return;
+        const sp = item.sellingPrice ?? item.mrp ?? 0;
+        const mrp = item.mrp ?? sp;
+        totalMrp += mrp * qty;
+        totalSelling += sp * qty;
+        totalUnits += qty;
+        entries.push({ item, qty, sp, mrp });
+      });
+      return { entries, totalMrp, totalSelling, savings: Math.max(0, totalMrp - totalSelling), totalUnits };
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartItemsList');
+      const { entries, totalMrp, totalSelling, savings, totalUnits } = getCartResolved();
+      document.getElementById('headerCartBadge').textContent = totalUnits;
+      document.getElementById('cartTotalMrp').textContent = formatINR(totalMrp);
+      document.getElementById('cartTotalSavings').textContent = formatINR(savings);
+      document.getElementById('cartTotalSelling').textContent = formatINR(totalSelling);
+
+      if (!entries.length) {
+        container.innerHTML = `<div class="text-center py-12 text-xs text-slate-400">Your quote cart is empty.<br/>Tap <strong>+ Add to Quote</strong> on any product.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(({ item, qty, sp }) => {
+        const exceedsStock = qty > item.stock;
+        const sm = getStockMeta(item.stock, item.unit);
+        return `
+          <div class="bg-white border ${exceedsStock ? 'border-red-300 bg-red-50/30' : 'border-slate-200'} rounded-xl p-3 space-y-1.5 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${sm.pillClass}">Avail: ${item.stock} ${escapeHtml(item.unit)}</span>
+                  <span class="text-[11px] font-extrabold text-emerald-700">${formatINR(sp)} × ${qty} = ${formatINR(sp * qty)}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="window.updateCartQty('${item.uid}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm">−</button>
+                <span class="w-6 text-center text-xs font-bold">${qty}</span>
+                <button onclick="window.updateCartQty('${item.uid}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm">+</button>
+              </div>
+            </div>
+            ${exceedsStock ? `<div class="text-[11px] font-semibold text-brandRed flex items-center gap-1">⚠️ Quoted qty (${qty}) exceeds available stock (${item.stock})!</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.speakQuoteTotal = function () {
+      const { entries, totalSelling, savings, totalUnits } = getCartResolved();
+      if (!entries.length) return showToast('Quote cart is empty.');
+      const savText = savings > 0 ? `, saving ${formatSpokenRupees(savings)}` : '';
+      speakText(`VDS quotation for ${totalUnits} item${totalUnits > 1 ? 's' : ''}. Grand total is ${formatSpokenRupees(totalSelling)}${savText}.`, true);
+    };
+
+    window.deductCartStock = function () {
+      const { entries } = getCartResolved();
+      if (!entries.length) return showToast('Quote cart is empty.');
+      entries.forEach(({ item, qty }) => {
+        const sheet = state.sheets.find(s => s.id === item.sheetId);
+        if (sheet && sheet.items[item.itemIdx]) {
+          const cur = Number(sheet.items[item.itemIdx].stock || 0);
+          sheet.items[item.itemIdx].stock = Math.max(0, cur - qty);
+        }
+      });
+      saveSheetsToStorage();
+      state.cart = [];
+      rebuildUnifiedIndex();
+      showToast('Stock deducted & inventory updated!');
+      speakText('Stock deducted and inventory updated.');
+    };
+
+    window.copyFullQuote = function () {
+      const { entries, totalMrp, totalSelling, savings } = getCartResolved();
+      if (!entries.length) return showToast('Quote cart is empty.');
+      const lines = [
+        '*VDS Vehicle Doorstep Services Pvt. Ltd.*',
+        'www.vds-company.com | 📞 8309981495',
+        '────────────────────'
+      ];
+      entries.forEach(({ item, qty, sp }, i) => {
+        lines.push(`${i + 1}. *${item.name}*`);
+        lines.push(`   Qty: ${qty} × ${formatINR(sp)} = *${formatINR(sp * qty)}*`);
+      });
+      lines.push('────────────────────');
+      if (savings > 0) {
+        lines.push(`🏷️ Total MRP: ${formatINR(totalMrp)}`);
+        lines.push(`🎉 Total Savings: ${formatINR(savings)}`);
+      }
+      lines.push(`✅ *Grand Total: ${formatINR(totalSelling)}*`);
+      copyToClipboard(lines.join('\n'), 'WhatsApp quotation copied!');
+    };
+
+    /* =========================================================================
+       11. GOOGLE DRIVE LIVE SYNC (fetch + JSONP fallback)
+    ========================================================================= */
+    function fetchJsonp(url, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'vdsDriveCb_' + Date.now();
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('JSONP request timed out'));
+        }, timeoutMs);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('JSONP script failed to load'));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    window.saveDriveEndpoint = function () {
+      const url = document.getElementById('driveEndpointInput').value.trim();
+      state.driveEndpointUrl = url;
+      localStorage.setItem(STORAGE_KEY_DRIVE_URL, url);
+      showToast(url ? 'Apps Script URL saved!' : 'Apps Script URL cleared.');
+    };
+
+    window.syncDriveNow = async function (fromAdmin = false) {
+      const icon = document.getElementById('headerSyncIcon');
+      const logEl = document.getElementById('driveSyncLog');
+      const url = (document.getElementById('driveEndpointInput')?.value || state.driveEndpointUrl || '').trim();
+
+      if (!url) {
+        if (!fromAdmin) {
+          showToast('Snapshot active. Configure Apps Script URL in Admin → Google Drive Sync for live folder sync.');
+        } else {
+          logEl.textContent = 'No Apps Script URL configured yet. Using pre-loaded Google Drive Inventory snapshot (189 items, 738 units).';
+        }
+        return;
+      }
+
+      icon.classList.add('spin-icon');
+      if (logEl) logEl.textContent = 'Syncing consolidated Excel files from Google Drive...';
+
+      try {
+        let payload = null;
+        try {
+          const res = await fetch(url, { mode: 'cors' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          payload = await res.json();
+        } catch {
+          // Automatic JSONP fallback for Apps Script CORS
+          payload = await fetchJsonp(url);
+        }
+
+        const incomingSheets = Array.isArray(payload) ? payload : (payload?.sheets || []);
+        if (!incomingSheets.length) throw new Error('No consolidated sheets returned by endpoint.');
+
+        state.sheets = incomingSheets.map((s, idx) => ({
+          id: s.id || `drive_sheet_${idx}`,
+          fileName: s.fileName || `Drive_Sheet_${idx + 1}.xlsx`,
+          sheetName: s.sheetName || 'All Items Consolidated',
+          active: true,
+          items: (s.items || []).map(it => ({
+            section: it.section || '',
+            name: it.name || '',
+            mrp: it.mrp !== null && it.mrp !== undefined && it.mrp !== '' ? Number(it.mrp) : null,
+            sellingPrice: it.sellingPrice !== null && it.sellingPrice !== undefined && it.sellingPrice !== '' ? Number(it.sellingPrice) : null,
+            stock: it.stock !== null && it.stock !== undefined && it.stock !== '' ? Number(it.stock) : 0,
+            unit: it.unit || 'pc'
+          }))
+        }));
+
+        saveSheetsToStorage();
+        rebuildUnifiedIndex();
+        renderAdminSheetsList();
+        populateEditTabSelects();
+        window.renderInlineEditor();
+
+        const now = getTimeStr();
+        document.getElementById('syncStatusBadge').textContent = `☁️ Drive Synced ${now}`;
+        document.getElementById('lastSyncedLabel').textContent = `Last Drive Sync: ${now}`;
+        if (logEl) logEl.textContent = `✅ Live synced ${state.sheets.length} consolidated sheet(s) (${state.allItems.length} items) at ${now}.`;
+        showToast('Google Drive inventory synced!');
+      } catch (err) {
+        if (logEl) logEl.textContent = `⚠️ Sync error: ${err.message}. Keeping current snapshot.`;
+        showToast('Drive sync failed — check Apps Script URL.');
+      } finally {
+        icon.classList.remove('spin-icon');
+      }
+    };
+
+    /* =========================================================================
+       12. ADMIN PANEL (PIN, UPLOAD, INLINE EDIT, EXPORT, RESET)
+    ========================================================================= */
+    window.openAdminAuth = function () {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminPinError').classList.add('hidden');
+      document.getElementById('adminPinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPinInput').focus(), 50);
+    };
+
+    window.closeAdminPinModal = function () {
+      document.getElementById('adminPinModal').classList.add('hidden');
+    };
+
+    window.verifyAdminPin = function (e) {
+      e.preventDefault();
+      if (document.getElementById('adminPinInput').value.trim() === state.adminPin) {
+        window.closeAdminPinModal();
+        document.getElementById('adminPanelModal').classList.remove('hidden');
+        document.getElementById('driveEndpointInput').value = state.driveEndpointUrl;
+        window.switchAdminTab('drive');
+        renderAdminSheetsList();
+        populateEditTabSelects();
+        window.renderInlineEditor();
+      } else {
+        document.getElementById('adminPinError').classList.remove('hidden');
+      }
+    };
+
+    window.closeAdminPanel = function () {
+      document.getElementById('adminPanelModal').classList.add('hidden');
+    };
+
+    window.switchAdminTab = function (tab) {
+      const map = { drive: 'Drive', sheets: 'Sheets', edit: 'Edit', export: 'Export' };
+      Object.entries(map).forEach(([k, suffix]) => {
+        document.getElementById(`adminView${suffix}`).classList.toggle('hidden', k !== tab);
+        document.getElementById(`admTab${suffix}`).className = k === tab
+          ? 'px-3.5 py-2.5 text-xs font-bold text-navy border-b-2 border-navy whitespace-nowrap'
+          : 'px-3.5 py-2.5 text-xs font-bold text-slate-500 border-b-2 border-transparent whitespace-nowrap';
+      });
+    };
+
+    function renderAdminSheetsList() {
+      const container = document.getElementById('adminSheetsList');
+      container.innerHTML = state.sheets.map(sheet => {
+        const units = (sheet.items || []).reduce((s, i) => s + Number(i.stock || 0), 0);
+        const isConfirming = state.pendingDeleteId === sheet.id;
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-xs sm:text-sm text-navy truncate">📄 ${escapeHtml(sheet.fileName)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sheet.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}">${sheet.active !== false ? 'Active' : 'Inactive'}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">${(sheet.items || []).length} SKUs • ${units} units • Tab: ${escapeHtml(sheet.sheetName)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="window.toggleSheetActive('${sheet.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">${sheet.active !== false ? 'Disable' : 'Enable'}</button>
+              ${isConfirming
+                ? `<button onclick="window.confirmDeleteSheet('${sheet.id}')" class="px-2.5 py-1 rounded-lg bg-brandRed text-white text-xs font-bold">Confirm</button>
+                   <button onclick="window.cancelDeleteSheet()" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>`
+                : `<button onclick="window.requestDeleteSheet('${sheet.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-xs font-semibold">Delete</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleSheetActive = function (id) {
+      const s = state.sheets.find(x => x.id === id);
+      if (!s) return;
+      s.active = s.active === false;
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      renderAdminSheetsList();
+    };
+
+    window.requestDeleteSheet = function (id) { state.pendingDeleteId = id; renderAdminSheetsList(); };
+    window.cancelDeleteSheet = function () { state.pendingDeleteId = null; renderAdminSheetsList(); };
+    window.confirmDeleteSheet = function (id) {
+      state.pendingDeleteId = null;
+      state.sheets = state.sheets.filter(s => s.id !== id);
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      renderAdminSheetsList();
+      populateEditTabSelects();
+      window.renderInlineEditor();
+      showToast('Sheet removed.');
+    };
+
+    // Excel/CSV Upload & Auto-Detection
+    function parsePriceNum(val) {
+      if (typeof val === 'number') return isFinite(val) && val >= 0 ? val : null;
+      if (!val) return null;
+      const m = String(val).replace(/₹|rs\.?|inr|\/-/gi, '').replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
+    function extractInlineMrp(text) {
+      const m = String(text || '').match(/mrp[\s:.-]*(?:₹|rs\.?)?\s*(\d+(?:,\d+)*(?:\.\d+)?)/i) || String(text || '').match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*\/-/);
+      return m ? parsePriceNum(m[1]) : null;
+    }
+
+    function detectHeaderRow(rows) {
+      const keys = ['item', 'particulars', 'description', 'product', 'name', 'mrp', 'selling', 'price', 'rate', 'qty', 'stock', 'unit', 'page', 'list'];
+      let best = 0, bestScore = -1;
+      for (let i = 0; i < Math.min(rows.length, 10); i++) {
+        let strCount = 0, hits = 0;
+        for (const c of (rows[i] || [])) {
+          const s = String(c ?? '').trim();
+          if (!s) continue;
+          if (isNaN(Number(s.replace(/,/g, '')))) {
+            strCount++;
+            if (keys.some(k => s.toLowerCase().includes(k))) hits++;
+          }
+        }
+        const score = hits * 5 + strCount;
+        if (score > bestScore && strCount >= 2) { bestScore = score; best = i; }
+      }
+      return best;
+    }
+
+    function autoMatchCol(headers, pats, exclude = []) {
+      for (const p of pats) {
+        const idx = headers.findIndex((h, i) => !exclude.includes(i) && h.toLowerCase().includes(p));
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
+
+    function fillAdmSelect(id, headers, selected, allowNone) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = allowNone ? '<option value="-1">Auto / None</option>' : '';
+      headers.forEach((h, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${h} (Col ${i + 1})`;
+        sel.appendChild(opt);
+      });
+      sel.value = selected >= 0 ? String(selected) : (allowNone ? '-1' : '0');
+    }
+
+    function handleAdminFileUpload(file) {
+      const errBox = document.getElementById('adminUploadError');
+      errBox.classList.add('hidden');
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          state.uploadWb = wb;
+          state.uploadFileName = file.name;
+          const sel = document.getElementById('adminSheetSelect');
+          sel.innerHTML = wb.SheetNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+          // Auto-select any "Consolidated" tab if present
+          const consolidatedTab = wb.SheetNames.find(n => /consolidated/i.test(n));
+          if (consolidatedTab) sel.value = consolidatedTab;
+          document.getElementById('uploadFileNameLabel').textContent = file.name;
+          document.getElementById('adminMapperBox').classList.remove('hidden');
+          window.handleAdminSheetSelect();
+        } catch {
+          errBox.textContent = 'Could not parse file. Upload a valid .xlsx, .xls, or .csv file.';
+          errBox.classList.remove('hidden');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    window.handleAdminSheetSelect = function () {
+      const sheetName = document.getElementById('adminSheetSelect').value;
+      const rows = XLSX.utils.sheet_to_json(state.uploadWb.Sheets[sheetName], { header: 1, defval: '' });
+      state.uploadRawRows = rows;
+      state.uploadHeaderIdx = detectHeaderRow(rows);
+      state.uploadHeaders = (rows[state.uploadHeaderIdx] || []).map((h, i) => String(h ?? '').trim() || `Col ${i + 1}`);
+      document.getElementById('uploadSheetInfoLabel').textContent = `Header at Row ${state.uploadHeaderIdx + 1} • ${Math.max(0, rows.length - state.uploadHeaderIdx - 1)} rows`;
+
+      const nameIdx = autoMatchCol(state.uploadHeaders, ['item', 'particulars', 'description', 'product', 'name']);
+      const mrpIdx = autoMatchCol(state.uploadHeaders, ['mrp', 'list price', 'retail'], [nameIdx]);
+      const spIdx = autoMatchCol(state.uploadHeaders, ['selling', 'unit rate', 'rate', 'price', 'amount'], [nameIdx, mrpIdx]);
+      const stockIdx = autoMatchCol(state.uploadHeaders, ['stock', 'qty', 'quantity', 'avail', 'balance'], [nameIdx, mrpIdx, spIdx]);
+      const secIdx = autoMatchCol(state.uploadHeaders, ['page', 'list', 'section', 'category'], [nameIdx, mrpIdx, spIdx, stockIdx]);
+      const unitIdx = autoMatchCol(state.uploadHeaders, ['unit', 'uom'], [nameIdx, mrpIdx, spIdx, stockIdx, secIdx]);
+
+      fillAdmSelect('admMapName', state.uploadHeaders, nameIdx !== -1 ? nameIdx : 0, false);
+      fillAdmSelect('admMapMrp', state.uploadHeaders, mrpIdx, true);
+      fillAdmSelect('admMapSelling', state.uploadHeaders, spIdx !== -1 ? spIdx : 1, false);
+      fillAdmSelect('admMapStock', state.uploadHeaders, stockIdx, true);
+      fillAdmSelect('admMapSection', state.uploadHeaders, secIdx, true);
+      fillAdmSelect('admMapUnit', state.uploadHeaders, unitIdx, true);
+    };
+
+    window.publishUploadedSheet = function () {
+      const nameIdx = parseInt(document.getElementById('admMapName').value, 10);
+      const mrpIdx = parseInt(document.getElementById('admMapMrp').value, 10);
+      const spIdx = parseInt(document.getElementById('admMapSelling').value, 10);
+      const stockIdx = parseInt(document.getElementById('admMapStock').value, 10);
+      const secIdx = parseInt(document.getElementById('admMapSection').value, 10);
+      const unitIdx = parseInt(document.getElementById('admMapUnit').value, 10);
+      const sheetName = document.getElementById('adminSheetSelect').value;
+
+      const items = [];
+      for (let r = state.uploadHeaderIdx + 1; r < state.uploadRawRows.length; r++) {
+        const row = state.uploadRawRows[r];
+        if (!row) continue;
+        const name = String(row[nameIdx] ?? '').trim();
+        if (!name || /^(grand\s*total|sub\s*total|total)$/i.test(name)) continue;
+        let mrp = mrpIdx >= 0 ? parsePriceNum(row[mrpIdx]) : null;
+        if (mrp === null) mrp = extractInlineMrp(name);
+        const sellingPrice = spIdx >= 0 ? parsePriceNum(row[spIdx]) : null;
+        const stock = stockIdx >= 0 ? (parsePriceNum(row[stockIdx]) ?? 0) : 1;
+        if (mrp === null && sellingPrice === null) continue;
+        items.push({
+          section: secIdx >= 0 ? String(row[secIdx] ?? '').trim() : '',
+          name,
+          mrp,
+          sellingPrice,
+          stock,
+          unit: unitIdx >= 0 ? (String(row[unitIdx] ?? '').trim() || 'pc') : 'pc'
+        });
+      }
+
+      if (!items.length) return showToast('No valid rows found.');
+
+      const existingIdx = state.sheets.findIndex(s => s.fileName === state.uploadFileName);
+      const sheetObj = {
+        id: existingIdx >= 0 ? state.sheets[existingIdx].id : 'sheet_' + Date.now(),
+        fileName: state.uploadFileName,
+        sheetName,
+        active: true,
+        items
+      };
+      if (existingIdx >= 0) state.sheets[existingIdx] = sheetObj;
+      else state.sheets.push(sheetObj);
+
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      renderAdminSheetsList();
+      populateEditTabSelects();
+      window.renderInlineEditor();
+      document.getElementById('adminMapperBox').classList.add('hidden');
+      showToast(`Imported ${items.length} items from ${state.uploadFileName}!`);
+    };
+
+    // Tab 3: Inline Price & Stock Editor
+    function populateEditTabSelects() {
+      const opts = state.sheets.map(s => `<option value="${s.id}">${escapeHtml(s.fileName)}</option>`).join('');
+      document.getElementById('newProdSheet').innerHTML = opts;
+      document.getElementById('inlineEditSheetFilter').innerHTML = `<option value="ALL">All Sheets</option>` + opts;
+    }
+
+    window.addNewProduct = function (e) {
+      e.preventDefault();
+      const sheetId = document.getElementById('newProdSheet').value;
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      if (!sheet) return;
+      const name = document.getElementById('newProdName').value.trim();
+      const mrpVal = document.getElementById('newProdMrp').value;
+      const spVal = document.getElementById('newProdSp').value;
+      const stockVal = document.getElementById('newProdStock').value;
+
+      sheet.items.unshift({
+        section: 'New',
+        name,
+        mrp: mrpVal === '' ? null : Number(mrpVal),
+        sellingPrice: Number(spVal),
+        stock: Math.max(0, Number(stockVal || 0)),
+        unit: 'pc'
+      });
+      e.target.reset();
+      document.getElementById('newProdStock').value = '1';
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      window.renderInlineEditor();
+      showToast(`Added "${name}" to inventory!`);
+    };
+
+    window.renderInlineEditor = function () {
+      const q = (document.getElementById('inlineEditFilter').value || '').toLowerCase().trim();
+      const sf = document.getElementById('inlineEditSheetFilter').value;
+      const tbody = document.getElementById('inlineEditorBody');
+
+      const rows = [];
+      state.sheets.forEach(sheet => {
+        if (sf !== 'ALL' && sheet.id !== sf) return;
+        sheet.items.forEach((item, idx) => {
+          if (!q || `${item.name} ${item.section} ${sheet.fileName}`.toLowerCase().includes(q)) {
+            rows.push({ sheetId: sheet.id, idx, item });
+          }
+        });
+      });
+
+      tbody.innerHTML = rows.slice(0, 120).map(({ sheetId, idx, item }) => `
+        <tr>
+          <td class="py-1.5 px-2.5 font-medium text-slate-800">${escapeHtml(item.name)}</td>
+          <td class="py-1.5 px-2"><input type="number" step="any" value="${item.mrp ?? ''}" onchange="window.updateInlineField('${sheetId}', ${idx}, 'mrp', this.value)" class="w-20 px-1.5 py-1 rounded border border-slate-200 text-xs" /></td>
+          <td class="py-1.5 px-2"><input type="number" step="any" value="${item.sellingPrice ?? ''}" onchange="window.updateInlineField('${sheetId}', ${idx}, 'sellingPrice', this.value)" class="w-20 px-1.5 py-1 rounded border border-slate-200 text-xs font-bold text-emerald-700" /></td>
+          <td class="py-1.5 px-2"><input type="number" min="0" value="${item.stock ?? 0}" onchange="window.updateInlineField('${sheetId}', ${idx}, 'stock', this.value)" class="w-16 px-1.5 py-1 rounded border border-slate-200 text-xs font-bold text-navy" /></td>
+          <td class="py-1.5 px-2 text-center"><button onclick="window.deleteInlineItem('${sheetId}', ${idx})" class="text-brandRed font-bold hover:underline">✕</button></td>
+        </tr>
+      `).join('');
+    };
+
+    window.updateInlineField = function (sheetId, idx, field, val) {
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      if (!sheet || !sheet.items[idx]) return;
+      if (field === 'stock') sheet.items[idx].stock = Math.max(0, Number(val || 0));
+      else sheet.items[idx][field] = val === '' ? null : Number(val);
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+    };
+
+    window.deleteInlineItem = function (sheetId, idx) {
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      if (!sheet) return;
+      sheet.items.splice(idx, 1);
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      window.renderInlineEditor();
+      showToast('Item deleted.');
+    };
+
+    // Tab 4: Export / Reset / PIN
+    window.downloadMasterExcel = function () {
+      const rows = state.allItems.map((item, idx) => ({
+        'S.No.': idx + 1,
+        'Source File': item.fileName,
+        'Page / List': item.section,
+        'Item Description': item.name,
+        'Unit': item.unit,
+        'MRP (₹)': item.mrp ?? '',
+        'Selling Price (₹)': item.sellingPrice ?? '',
+        'Available Stock': item.stock,
+        'Stock Status': getStockMeta(item.stock, item.unit).label
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'All Items Consolidated');
+      XLSX.writeFile(wb, 'VDS_Consolidated_Price_And_Stock.xlsx');
+      showToast('Master Excel exported!');
+    };
+
+    window.resetToDriveSnapshot = function () {
+      state.sheets = getDefaultSheets();
+      saveSheetsToStorage();
+      rebuildUnifiedIndex();
+      renderAdminSheetsList();
+      populateEditTabSelects();
+      window.renderInlineEditor();
+      showToast('Reset to default Google Drive snapshot (189 items, 738 units).');
+    };
+
+    window.updateAdminPin = function (e) {
+      e.preventDefault();
+      const pin = document.getElementById('newAdminPinInput').value.trim();
+      if (pin.length < 4) return;
+      state.adminPin = pin;
+      localStorage.setItem(STORAGE_KEY_PIN, pin);
+      e.target.reset();
+      showToast('Admin PIN updated!');
+    };
+
+    // Drag & Drop Listeners
+    const admDrop = document.getElementById('adminDropZone');
+    const admInput = document.getElementById('adminFileInput');
+    admDrop.addEventListener('click', () => admInput.click());
+    admInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleAdminFileUpload(e.target.files[0]);
+      admInput.value = '';
+    });
+    admDrop.addEventListener('dragover', (e) => { e.preventDefault(); admDrop.classList.add('border-navy', 'bg-blue-50'); });
+    admDrop.addEventListener('dragleave', () => admDrop.classList.remove('border-navy', 'bg-blue-50'));
+    admDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      admDrop.classList.remove('border-navy', 'bg-blue-50');
+      if (e.dataTransfer.files.length) handleAdminFileUpload(e.dataTransfer.files[0]);
+    });
+
+    /* =========================================================================
+       13. BOOTSTRAP ON LOAD
+    ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.vds-company-logo').forEach(img => { img.src = LOGO_DATA_URI; });
+      loadPersistedState();
+      rebuildUnifiedIndex();
+      renderQuickChips();
+      initVoiceInput();
+
+      const totalUnits = state.allItems.reduce((s, i) => s + i.stock, 0);
+      addBotMessage(`
+        <div class="space-y-3">
+          <div class="flex justify-center bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
+            <img src="${LOGO_DATA_URI}" alt="VDS Vehicle Doorstep Services Pvt. Ltd." class="w-[210px] max-w-full h-auto object-contain block" />
+          </div>
+          <div>
+            Welcome to <strong>VDS Staff Voice Price &amp; Stock Bot</strong>! 🚗🔊<br/>
+            Loaded <strong>${state.allItems.length} SKUs</strong> (<strong>${totalUnits} available units</strong>) from your Google Drive consolidated inventory sheets. Type or tap the red microphone button to check <strong>Selling Price, MRP, and Available Stock</strong>.
+          </div>
+        </div>
+      `);
+    });
+  </script>
+</body>
+</html>
